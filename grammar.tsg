@@ -1,0 +1,124 @@
+// pymanifest grammar for tree-sitter (native DSL).
+// Translated from grammar.js.
+
+grammar {
+    language: "pymanifest",
+    extras: [],
+    inline: [_lb_pattern],
+}
+
+rule manifest { repeat(choice(command, _end_of_line)) }
+
+rule command {
+    seq(
+        optional(_space),
+        choice(
+            _include, _exclude, _recursive_include, _recursive_exclude,
+            _global_include, _global_exclude, _graft, _prune,
+        ),
+    )
+}
+
+rule _include {
+    seq(
+        alias("include", keyword),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _exclude {
+    seq(
+        alias("exclude", keyword),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _recursive_include {
+    seq(
+        alias("recursive-include", keyword),
+        field(dir_pattern, _lb_pattern),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _recursive_exclude {
+    seq(
+        alias("recursive-exclude", keyword),
+        field(dir_pattern, _lb_pattern),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _global_include {
+    seq(
+        alias("global-include", keyword),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _global_exclude {
+    seq(
+        alias("global-exclude", keyword),
+        prec_right(0, repeat1(_lb_pattern)),
+        _end_of_line,
+    )
+}
+
+rule _graft {
+    seq(alias("graft", keyword), field(dir_pattern, _lb_pattern), _end_of_line)
+}
+
+rule _prune {
+    seq(alias("prune", keyword), field(dir_pattern, _lb_pattern), _end_of_line)
+}
+
+rule _lb_pattern {
+    choice(
+        seq(_space, pattern),
+        seq(linebreak, optional(pattern)),
+    )
+}
+
+rule _space { regexp(r"[ \t]+") }
+
+rule _end_of_line {
+    seq(optional(_space), optional(comment), regexp(r"\r?\n"))
+}
+
+rule linebreak {
+    prec_left(0, seq(optional(_space), "\\", _end_of_line, optional(_space)))
+}
+
+rule pattern { seq(_pattern, repeat(seq(dir_sep, _pattern))) }
+
+rule _pattern {
+    repeat1(choice(regexp(r"[^\s\n#/?*]"), glob, escaped_char, char_sequence))
+}
+
+rule glob { token(choice("?", "*", "**")) }
+
+rule dir_sep { "/" }
+
+rule escaped_char { prec(2, regexp(r"\\[\#\[]")) }
+
+rule char_sequence {
+    prec_left(0, seq(
+        "[",
+        optional("!"),
+        repeat1(choice(char_range, _seq_char, "-")),
+        "]",
+    ))
+}
+
+rule char_range { prec_right(1, seq(_seq_char, "-", _seq_char)) }
+
+rule _seq_char {
+    choice(regexp(r"[^-\\\]#\s\n]"), regexp(r"\\[-\\\[\]!#]"))
+}
+
+rule comment { token_immediate(regexp(r"#[^\n]*")) }
