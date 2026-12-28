@@ -1,6 +1,7 @@
 LANGUAGE_NAME := tree-sitter-pymanifest
 HOMEPAGE_URL := https://github.com/tree-sitter-grammars/tree-sitter-pymanifest
 VERSION := 0.6.0
+DESCRIPTION := PyPA manifest grammar for tree-sitter
 
 # repository
 SRC_DIR := src
